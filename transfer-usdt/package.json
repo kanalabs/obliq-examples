@@ -1,9 +1,9 @@
 {
-  "name": "obliq-gasless-transfer-usdc",
+  "name": "obliq-gasless-transfer-usdt",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Gasless USDC (SPL token) transfer sponsored by the Obliq paymaster.",
+  "description": "Gasless USDT (SPL token) transfer sponsored by the Obliq paymaster.",
   "scripts": {
     "register": "tsx index.ts register",
     "setup": "tsx index.ts setup",

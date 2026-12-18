@@ -1,6 +1,6 @@
-# Example: Gasless Jupiter Swap (USDC → SOL)
+# Example: Gasless Jupiter Swap (USDT → SOL)
 
-Swap USDC for SOL through **Jupiter**, with the **Obliq paymaster** paying the
+Swap USDT for SOL through **Jupiter**, with the **Obliq paymaster** paying the
 network fee. The user signs the swap authority; Obliq co-signs the fee-payer slot.
 
 > **Mainnet only.** Jupiter aggregates real DEX liquidity, which exists on
@@ -28,7 +28,7 @@ sequenceDiagram
     participant Jupiter
     participant Obliq
     participant RPC as Solana RPC
-    App->>Jupiter: GET /swap/v1/quote (USDC→SOL, dexes=sponsored venues)
+    App->>Jupiter: GET /swap/v1/quote (USDT→SOL, dexes=sponsored venues)
     Jupiter-->>App: quote (route, amounts)
     App->>Jupiter: POST /swap/v1/swap-instructions (userPublicKey)
     Jupiter-->>App: computeBudget / setup / swap / cleanup ixs + ALTs
@@ -68,7 +68,7 @@ This runs on **Solana mainnet and moves real funds**. With the defaults:
 
 | | |
 |---|---|
-| You spend | **1 USDC** (lower `AMOUNT_USDC` to `0.1` first) |
+| You spend | **1 USDT** (lower `AMOUNT_USDT` to `0.1` first) |
 | You need in SOL | **nothing at all** — that is the entire point |
 | OBLIQ pays | the network fee, plus ~0.0019 SOL of rent if you have never held the output token |
 
@@ -92,7 +92,7 @@ Then fill in two values:
 | | |
 |---|---|
 | `OBLIQ_API_KEY` | the key we issued you |
-| `USER_WALLET_SECRET_KEY` | **your own** wallet's base58 secret key — a throwaway, holding a little USDC and no SOL |
+| `USER_WALLET_SECRET_KEY` | **your own** wallet's base58 secret key — a throwaway, holding a little USDT and no SOL |
 
 Those are different things and are easy to confuse. The API key authenticates you to
 OBLIQ. The wallet key signs the swap and never leaves your machine — we never see it.
@@ -103,7 +103,7 @@ be sponsored.
 ```bash
 npm install
 npm run quote      # SAFE: prints a live quote, sends nothing
-npm start          # the gasless swap — spends real USDC on mainnet
+npm start          # the gasless swap — spends real USDT on mainnet
 ```
 
 <details>
@@ -119,17 +119,17 @@ the access flow above for that.
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `JUPITER_BASE_URL` | `https://lite-api.jup.ag` | Free tier. Use `https://api.jup.ag` + `JUPITER_API_KEY` for higher limits |
-| `INPUT_MINT` | USDC | `EPjFW…Dt1v` |
+| `INPUT_MINT` | USDT | `Es9vM…wNYB` |
 | `OUTPUT_MINT` | wSOL | `So111…1112` (unwrapped to native SOL by `wrapAndUnwrapSol`) |
-| `AMOUNT_USDC` | `1.0` | Start tiny on mainnet |
+| `AMOUNT_USDT` | `1.0` | Start tiny on mainnet |
 | `SLIPPAGE_BPS` | `50` | 0.5% |
-| `USER_WALLET_SECRET_KEY` | _(required)_ | Must hold USDC |
+| `USER_WALLET_SECRET_KEY` | _(required)_ | Must hold USDT |
 | `ALLOW_NON_MAINNET` | `false` | Override the mainnet guard (will likely fail — no routes) |
 
 ### Expected output (`quote`)
 
 ```
-Quote: 1 USDC -> ~0.0064 SOL
+Quote: 1 USDT -> ~0.0064 SOL
   price impact: 0.01%   slippage: 50 bps
   route: Whirlpool -> Meteora DLMM
   (read-only — no transaction was sent)
@@ -138,11 +138,11 @@ Quote: 1 USDC -> ~0.0064 SOL
 ### Expected output (`swap`)
 
 ```
-User: Usr7bd...k2P (0.02 SOL, 25 USDC)
-Routing 1 USDC -> ~0.0064 SOL
+User: Usr7bd...k2P (0.02 SOL, 25 USDT)
+Routing 1 USDT -> ~0.0064 SOL
 ✔ Sponsored signature: 3Qd...m1L
 ✔ Network fee paid by Obliq: 5000 lamports (fee payer Fee1xq...9aV)
-✔ User USDC delta: -1
+✔ User USDT delta: -1
 ✔ User SOL delta:  +0.0064  (received SOL; paid 0 network fee)
 → Explorer: https://explorer.solana.com/tx/3Qd...m1L
 ```
@@ -162,13 +162,13 @@ top-level program set — add the reported program id to `SWAP_PROGRAMS` and re-
 
 ## A note on rent and "fully gasless"
 
-Obliq sponsors the **network fee** (the headline gasless property). For USDC → SOL
+Obliq sponsors the **network fee** (the headline gasless property). For USDT → SOL
 with `wrapAndUnwrapSol: true`, Jupiter creates a temporary wSOL account and closes
 it within the same transaction, so the wSOL rent is **borrowed and returned** — net
 ~0. If you swap into a brand-new SPL token account that is *not* closed, the rent
 for that account is funded per Jupiter's setup instruction (it names the user). To
 sponsor that rent too, pre-create the destination ATA in a separate sponsored
-transaction (see the USDC example's idempotent-ATA pattern), or run the swap for a
+transaction (see the USDT example's idempotent-ATA pattern), or run the swap for a
 user who already holds the destination token account.
 
 ## Production

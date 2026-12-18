@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Gasless Jupiter swap (USDC -> SOL) sponsored by the Obliq paymaster.",
+  "description": "Gasless Jupiter swap (USDT -> SOL) sponsored by the Obliq paymaster.",
   "scripts": {
     "register": "tsx index.ts register",
     "setup": "tsx index.ts setup",

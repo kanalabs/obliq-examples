@@ -3,7 +3,7 @@
 Send SOL from an end-user wallet where **the user pays no fee** — the Obliq
 paymaster co-signs as the fee payer and pays the lamport fee.
 
-This is the simplest possible gasless transaction and the foundation the USDC and
+This is the simplest possible gasless transaction and the foundation the USDT and
 Jupiter-swap examples build on. Read this one first.
 
 ## What it demonstrates

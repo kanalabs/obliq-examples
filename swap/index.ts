@@ -1,5 +1,5 @@
 /**
- * Gasless Jupiter swap (USDC -> SOL), sponsored by the Obliq paymaster.
+ * Gasless Jupiter swap (USDT -> SOL), sponsored by the Obliq paymaster.
  *
  * Jupiter's /swap endpoint hard-codes the user as the fee payer. To make Obliq the
  * fee payer we instead ask Jupiter for the raw INSTRUCTIONS (/swap-instructions),
@@ -46,11 +46,11 @@ const OBLIQ_RPC_URL = process.env.OBLIQ_RPC_URL ?? "https://solana-paymaster-mai
 const OBLIQ_CONTROL_URL = process.env.OBLIQ_CONTROL_URL ?? "https://solana-paymaster-mainnet.kanalabs.io";
 const JUPITER_BASE_URL = process.env.JUPITER_BASE_URL ?? "https://lite-api.jup.ag";
 const JUPITER_API_KEY = process.env.JUPITER_API_KEY ?? "";
-const INPUT_MINT = process.env.INPUT_MINT ?? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"; // USDC
+const INPUT_MINT = process.env.INPUT_MINT ?? "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"; // USDT
 const OUTPUT_MINT = process.env.OUTPUT_MINT ?? "So11111111111111111111111111111111111111112"; // wSOL
-const AMOUNT_USDC = Number(process.env.AMOUNT_USDC ?? "1.0");
+const AMOUNT_USDT = Number(process.env.AMOUNT_USDT ?? "1.0");
 const SLIPPAGE_BPS = Number(process.env.SLIPPAGE_BPS ?? "50");
-const USDC_DECIMALS = 6;
+const USDT_DECIMALS = 6;
 
 // Program ids a Jupiter swap names at the TOP level (the DEXs it routes through
 // are reached by CPI, not as top-level instructions, so they need not be listed).
@@ -161,7 +161,7 @@ function toInstruction(ix: any): TransactionInstruction {
   });
 }
 // Jupiter's `dynamicComputeUnitLimit` sizes the CU limit to its simulation of
-// *its own* transaction, with almost no slack (measured on mainnet USDC->SOL:
+// *its own* transaction, with almost no slack (measured on a mainnet stablecoin->SOL swap:
 // ~29k CU for a single hop, ~137k for two). Ours is not that transaction, and
 // two things eat the difference:
 //
@@ -258,10 +258,10 @@ async function cmdSetup() {
 }
 
 async function cmdQuote() {
-  const amount = BigInt(Math.round(AMOUNT_USDC * 10 ** USDC_DECIMALS));
+  const amount = BigInt(Math.round(AMOUNT_USDT * 10 ** USDT_DECIMALS));
   const q = await jupQuote(amount);
   const outSol = Number(q.outAmount) / LAMPORTS_PER_SOL;
-  console.log(`Quote: ${AMOUNT_USDC} USDC -> ~${outSol} SOL`);
+  console.log(`Quote: ${AMOUNT_USDT} USDT -> ~${outSol} SOL`);
   console.log(`  price impact: ${q.priceImpactPct}%   slippage: ${SLIPPAGE_BPS} bps`);
   console.log(`  route: ${q.routePlan?.map((r: any) => r.swapInfo?.label).join(" -> ")}`);
   console.log("  (read-only — no transaction was sent)");
@@ -274,16 +274,16 @@ async function cmdSwap() {
   const user = loadUser();
   const { fee_payer } = await obliqRpc<{ fee_payer: string }>("getConfig");
   const feePayer = new PublicKey(fee_payer);
-  const amount = BigInt(Math.round(AMOUNT_USDC * 10 ** USDC_DECIMALS));
+  const amount = BigInt(Math.round(AMOUNT_USDT * 10 ** USDT_DECIMALS));
 
-  const usdcAta = getAssociatedTokenAddressSync(new PublicKey(INPUT_MINT), user.publicKey);
-  const usdcBefore = (await getAccount(connection, usdcAta)).amount;
+  const usdtAta = getAssociatedTokenAddressSync(new PublicKey(INPUT_MINT), user.publicKey);
+  const usdtBefore = (await getAccount(connection, usdtAta)).amount;
   const solBefore = await connection.getBalance(user.publicKey);
-  console.log("User:", user.publicKey.toBase58(), `(${solBefore / LAMPORTS_PER_SOL} SOL, ${Number(usdcBefore) / 10 ** USDC_DECIMALS} USDC)`);
+  console.log("User:", user.publicKey.toBase58(), `(${solBefore / LAMPORTS_PER_SOL} SOL, ${Number(usdtBefore) / 10 ** USDT_DECIMALS} USDT)`);
 
   // 1) quote  2) instructions
   const quote = await jupQuote(amount);
-  console.log(`Routing ${AMOUNT_USDC} USDC -> ~${Number(quote.outAmount) / LAMPORTS_PER_SOL} SOL`);
+  console.log(`Routing ${AMOUNT_USDT} USDT -> ~${Number(quote.outAmount) / LAMPORTS_PER_SOL} SOL`);
   const ixs = await jupSwapInstructions(quote, user.publicKey.toBase58());
 
   // 3) assemble OUR tx with Obliq as the fee payer
@@ -306,11 +306,11 @@ async function cmdSwap() {
   );
   await connection.confirmTransaction(sent.signature, "confirmed");
 
-  const usdcAfter = (await getAccount(connection, usdcAta)).amount;
+  const usdtAfter = (await getAccount(connection, usdtAta)).amount;
   const solAfter = await connection.getBalance(user.publicKey);
   console.log("\n✔ Sponsored signature:", sent.signature);
   console.log("✔ Network fee paid by Obliq:", sent.fee_lamports, "lamports (fee payer", sent.signer_pubkey + ")");
-  console.log(`✔ User USDC delta: ${(Number(usdcAfter) - Number(usdcBefore)) / 10 ** USDC_DECIMALS}`);
+  console.log(`✔ User USDT delta: ${(Number(usdtAfter) - Number(usdtBefore)) / 10 ** USDT_DECIMALS}`);
   console.log(`✔ User SOL delta:  ${(solAfter - solBefore) / LAMPORTS_PER_SOL}  (received SOL; paid 0 network fee)`);
   console.log("→ Explorer:", `https://explorer.solana.com/tx/${sent.signature}`);
   console.log("\n✅ Swap settled. The network fee was charged to the Obliq fee payer, not the user.");
