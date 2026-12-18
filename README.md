@@ -8,9 +8,9 @@ run it against mainnet.
 
 | Example | What it proves |
 | --- | --- |
-| [`swap/`](./swap) | A wallet holding only USDC swaps through Jupiter. OBLIQ pays the fee, and the rent for the output token account if the wallet has never held it. |
+| [`swap/`](./swap) | A wallet holding only USDT swaps through Jupiter. OBLIQ pays the fee, and the rent for the output token account if the wallet has never held it. |
 | [`transfer-sol/`](./transfer-sol) | A native SOL transfer where the sender pays no fee. |
-| [`transfer-usdc/`](./transfer-usdc) | An SPL token transfer to someone who has never held the token — OBLIQ opens their account and pays the rent. |
+| [`transfer-usdt/`](./transfer-usdt) | An SPL token transfer to someone who has never held the token — OBLIQ opens their account and pays the rent. |
 
 ## How it works
 
@@ -59,7 +59,7 @@ Neither belongs in a browser bundle or a git commit — see
 
 There are also two separate pots of money, which is the other common confusion:
 
-- **Your wallet** holds the token being spent — USDC for the swap, SOL for the SOL transfer.
+- **Your wallet** holds the token being spent — USDT for the swap, SOL for the SOL transfer.
 - **Your tenant's fee payer** holds the SOL that pays gas. Only this one is topped up via the
   dashboard.
 
@@ -68,13 +68,13 @@ There are also two separate pots of money, which is the other common confusion:
 Fill in `.env` once at this level, then each example is its own package — so you `cd` into it
 and install it separately.
 
-**Swap** — USDC to SOL through Jupiter. The only one with a read-only dry run:
+**Swap** — USDT to SOL through Jupiter. The only one with a read-only dry run:
 
 ```bash
 cd swap
 npm install
 npm run quote     # read-only: prints a live quote, sends nothing
-npm start         # the real thing — spends AMOUNT_USDC
+npm start         # the real thing — spends AMOUNT_USDT
 ```
 
 **Send SOL** — a native transfer where the sender pays no fee:
@@ -85,17 +85,19 @@ npm install
 npm start         # sends AMOUNT_SOL (0.001 by default)
 ```
 
-**Send USDC** — an SPL transfer that opens the recipient's account if they have never held it:
+**Send USDT** — an SPL transfer that opens the recipient's account if they have never held it:
 
 ```bash
-cd transfer-usdc
+cd transfer-usdt
 npm install
 npm start
 ```
 
-> `transfer-usdc` needs the mint spelled out on mainnet — it will stop and tell you if you
+> `transfer-usdt` needs the mint spelled out on mainnet — it will stop and tell you if you
 > forget. Add to your `.env`:
-> `USDC_MINT=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`
+> `USDT_MINT=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`
+
+USDT is only the sample token. Any SPL token works: set the mint (`USDT_MINT` or `INPUT_MINT`) to the token you want.
 
 Each prints a signature. Open it in an explorer and check the sending wallet's SOL balance:
 it will not have moved.

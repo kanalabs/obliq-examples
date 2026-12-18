@@ -1,8 +1,8 @@
 /**
- * Gasless USDC (SPL token) transfer, sponsored by the Obliq paymaster.
+ * Gasless USDT (SPL token) transfer, sponsored by the Obliq paymaster.
  *
  * Like the SOL example, but the sponsored transaction:
- *   - transfers an SPL token (USDC) between associated token accounts (ATAs), and
+ *   - transfers an SPL token (USDT) between associated token accounts (ATAs), and
  *   - idempotently creates the recipient ATA, with the Obliq fee payer paying the
  *     rent — so the user spends ZERO SOL even when onboarding a new recipient.
  *
@@ -12,8 +12,8 @@
  *
  * Usage:
  *   npx tsx index.ts register   # tenant + API key
- *   npx tsx index.ts setup      # fund fee payer, widen tenant policy, mint test USDC (local)
- *   npx tsx index.ts transfer   # the gasless USDC transfer (default)
+ *   npx tsx index.ts setup      # fund fee payer, widen tenant policy, mint test USDT (local)
+ *   npx tsx index.ts transfer   # the gasless USDT transfer (default)
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import {
@@ -48,7 +48,7 @@ dotenv.config({ path: [".env", "../.env"] });
 const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 const OBLIQ_RPC_URL = process.env.OBLIQ_RPC_URL ?? "https://solana-paymaster-mainnet.kanalabs.io/rpc";
 const OBLIQ_CONTROL_URL = process.env.OBLIQ_CONTROL_URL ?? "https://solana-paymaster-mainnet.kanalabs.io";
-const AMOUNT_USDC = Number(process.env.AMOUNT_USDC ?? "1.0");
+const AMOUNT_USDT = Number(process.env.AMOUNT_USDT ?? "1.0");
 const DECIMALS = 6;
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 
@@ -128,7 +128,7 @@ async function cmdRegister() {
   const res = await fetch(`${OBLIQ_CONTROL_URL}/v1/tenants`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "gasless-transfer-usdc", fee_payers: 1 }),
+    body: JSON.stringify({ name: "gasless-transfer-usdt", fee_payers: 1 }),
   });
   const body = (await res.json()) as any;
   if (!res.ok) throw new Error(`register failed: ${JSON.stringify(body)}`);
@@ -139,7 +139,7 @@ async function cmdRegister() {
 }
 
 // Widen the tenant's Kora policy so the Token + ATA programs are sponsorable,
-// then (on local) provision a test mint and mint USDC to the user.
+// then (on local) provision a test mint and mint USDT to the user.
 async function cmdSetup() {
   const { fee_payer } = await obliqRpc<{ fee_payer: string }>("getConfig");
   const tenantId = await tenantIdFromKey();
@@ -147,18 +147,18 @@ async function cmdSetup() {
   // 1. fund the fee payer so it can pay fees + ATA rent
   if (isLocalOrDevnet()) await airdrop(new PublicKey(fee_payer), 2);
 
-  // 2. resolve / create the USDC mint
+  // 2. resolve / create the USDT mint
   const user = loadUser();
   if (isLocalOrDevnet()) await airdrop(user.publicKey, 1); // SOL for *setup* only (mint/ATA creation)
-  let mint = process.env.USDC_MINT?.trim();
+  let mint = process.env.USDT_MINT?.trim();
   if (!mint) {
-    if (!isLocalOrDevnet()) throw new Error("Set USDC_MINT for devnet/mainnet.");
+    if (!isLocalOrDevnet()) throw new Error("Set USDT_MINT for devnet/mainnet.");
     const mintPk = await createMint(connection, user, user.publicKey, null, DECIMALS);
     mint = mintPk.toBase58();
-    writeEnv("USDC_MINT", mint);
+    writeEnv("USDT_MINT", mint);
     const userAta = await getOrCreateAssociatedTokenAccount(connection, user, mintPk, user.publicKey);
-    await mintTo(connection, user, mintPk, userAta.address, user, 1_000 * 10 ** DECIMALS); // 1000 test USDC
-    console.log("✔ Created test USDC mint:", mint, "and minted 1000 to the user");
+    await mintTo(connection, user, mintPk, userAta.address, user, 1_000 * 10 ** DECIMALS); // 1000 test USDT
+    console.log("✔ Created test USDT mint:", mint, "and minted 1000 to the user");
   }
 
   // 3. push the tenant config so Kora will sponsor Token + ATA program use
@@ -195,7 +195,7 @@ async function cmdTransfer() {
     );
   }
 
-  const mint = new PublicKey(requireEnv("USDC_MINT"));
+  const mint = new PublicKey(requireEnv("USDT_MINT"));
   const { fee_payer } = await obliqRpc<{ fee_payer: string }>("getConfig");
   const feePayer = new PublicKey(fee_payer);
   const user = loadUser();
@@ -203,12 +203,12 @@ async function cmdTransfer() {
 
   const userAta = getAssociatedTokenAddressSync(mint, user.publicKey);
   const recipientAta = getAssociatedTokenAddressSync(mint, recipient);
-  const amount = BigInt(Math.round(AMOUNT_USDC * 10 ** DECIMALS));
+  const amount = BigInt(Math.round(AMOUNT_USDT * 10 ** DECIMALS));
 
   const userSolBefore = await connection.getBalance(user.publicKey);
-  const userUsdcBefore = (await getAccount(connection, userAta)).amount;
+  const userUsdtBefore = (await getAccount(connection, userAta)).amount;
   console.log("Obliq fee payer:", feePayer.toBase58());
-  console.log("User:", user.publicKey.toBase58(), `(${userSolBefore / LAMPORTS_PER_SOL} SOL, ${Number(userUsdcBefore) / 10 ** DECIMALS} USDC)`);
+  console.log("User:", user.publicKey.toBase58(), `(${userSolBefore / LAMPORTS_PER_SOL} SOL, ${Number(userUsdtBefore) / 10 ** DECIMALS} USDT)`);
 
   // Build the sponsored tx: fee payer = Obliq. Idempotently create the recipient
   // ATA (rent paid by the fee payer), then transfer. The user only authorizes.
@@ -231,15 +231,15 @@ async function cmdTransfer() {
   await connection.confirmTransaction(sent.signature, "confirmed");
 
   const userSolAfter = await connection.getBalance(user.publicKey);
-  const userUsdcAfter = (await getAccount(connection, userAta)).amount;
+  const userUsdtAfter = (await getAccount(connection, userAta)).amount;
   console.log("\n✔ Sponsored signature:", sent.signature);
   console.log("✔ Co-signed by (fee payer):", sent.signer_pubkey);
   console.log(`✔ User SOL delta:  ${(userSolAfter - userSolBefore) / LAMPORTS_PER_SOL}  (expected 0 — gasless)`);
-  console.log(`✔ User USDC delta: ${(Number(userUsdcAfter) - Number(userUsdcBefore)) / 10 ** DECIMALS}  (expected -${AMOUNT_USDC})`);
+  console.log(`✔ User USDT delta: ${(Number(userUsdtAfter) - Number(userUsdtBefore)) / 10 ** DECIMALS}  (expected -${AMOUNT_USDT})`);
   console.log("→ Explorer:", explorerTxUrl(sent.signature));
 
   if (userSolAfter !== userSolBefore) throw new Error(`User SOL changed by ${userSolAfter - userSolBefore} lamports — expected 0 (gasless).`);
-  console.log("\n✅ GASLESS CONFIRMED: USDC moved, the user spent 0 SOL.");
+  console.log("\n✅ GASLESS CONFIRMED: USDT moved, the user spent 0 SOL.");
 }
 
 async function tenantIdFromKey(): Promise<string> {

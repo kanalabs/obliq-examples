@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [swap, transfer-sol, transfer-usdc]
+        example: [swap, transfer-sol, transfer-usdt]
     defaults:
       run:
         working-directory: ${{ matrix.example }}
