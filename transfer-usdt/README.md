@@ -48,7 +48,7 @@ Then fill in two values in `.env`:
 Easy to confuse, and they are opposites: the API key authenticates you to OBLIQ; the
 wallet key signs the transfer, never leaves your machine, and we never see it.
 
-Set `USDT_MINT=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` for mainnet USDT. Any SPL token works: set `USDT_MINT` to the mint of the token you want.
+Set `USDT_MINT=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` for mainnet USDT. To send a different token, set `USDT_MINT` to its mint and change `DECIMALS` in `index.ts`. The example uses the classic Token program.
 
 ```bash
 cp .env.example .env

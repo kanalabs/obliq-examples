@@ -97,7 +97,7 @@ npm start
 > forget. Add to your `.env`:
 > `USDT_MINT=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`
 
-USDT is only the sample token. Any SPL token works: set the mint (`USDT_MINT` or `INPUT_MINT`) to the token you want.
+USDT is only the sample token. OBLIQ sponsors any SPL token. These examples assume a 6-decimal token on the classic Token program, like USDT. To use a different token, set the mint (`USDT_MINT` or `INPUT_MINT`) and change the decimals constant in `index.ts`.
 
 Each prints a signature. Open it in an explorer and check the sending wallet's SOL balance:
 it will not have moved.
